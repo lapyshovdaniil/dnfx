@@ -8,12 +8,17 @@ import ssl
 import threading
 from datetime import date
 from email.message import EmailMessage
+from http.cookies import SimpleCookie
+from urllib.parse import urlparse, parse_qs
+from telegram_backend import TelegramService, TelegramAPI, ApiError, load_environment
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from uuid import UUID
 
 ROOT = Path(__file__).resolve().parent
-PORT = 4173
+load_environment(ROOT)
+PORT = int(os.getenv("PORTAL_PORT", "4173"))
+TG = TelegramService(ROOT / "telegram.sqlite3", TelegramAPI(os.environ["TELEGRAM_BOT_TOKEN"]) if os.getenv("TELEGRAM_BOT_TOKEN") else None)
 LOCK = threading.Lock()
 HOST = os.getenv("PORTAL_SMTP_HOST", "")
 NAMES = os.getenv("PORTAL_MAIL_DIRECTORY", "")
@@ -74,16 +79,84 @@ class Portal(SimpleHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
+        if getattr(self, "new_telegram_cookie", None):
+            self.send_header("Set-Cookie", "dnfx_local_session=" + self.new_telegram_cookie + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000")
         self.end_headers()
         self.wfile.write(body)
 
+    def telegram_request(self):
+        path = urlparse(self.path).path
+        base = "/api/v1/integrations/telegram"
+        notification = path == "/api/v1/tasks/notify"
+        if path not in (base, base + "/link", base + "/link/confirm") and not notification:
+            return False
+        try:
+            host = self.headers.get("Host", "")
+            if host not in (f"127.0.0.1:{PORT}", f"localhost:{PORT}"):
+                raise ApiError(403, "Тест Telegram доступен только на локальном сервере.")
+            if self.command != "GET" and (self.headers.get("Origin") != f"http://{host}" or
+                    self.headers.get("X-Requested-With") != "DNFX-Portal"):
+                raise ApiError(403, "Откройте портал на локальном сервере.")
+            raw_profile = self.headers.get("X-DNFX-Demo-Profile", "")
+            if raw_profile not in ("0", "1", "2", "3", "4"):
+                raise ApiError(422, "Выберите демо-профиль в портале.")
+            profile = int(raw_profile)
+            cookies = SimpleCookie(self.headers.get("Cookie", ""))
+            cookie = cookies.get("dnfx_local_session")
+            scope, created = TG.session(cookie.value if cookie else None, create=self.command == "GET" and path == base)
+            if created:
+                self.new_telegram_cookie = scope
+            data = {}
+            if self.command != "GET":
+                if self.headers.get_content_type() != "application/json":
+                    raise ApiError(415, "Ожидается JSON.")
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 65536:
+                    raise ApiError(413, "Слишком большой запрос.")
+                data = json.loads(self.rfile.read(length))
+                if not isinstance(data, dict):
+                    raise ApiError(422, "Некорректный запрос.")
+            if self.command == "GET" and path == base:
+                result = TG.status(scope, profile)
+            elif self.command == "POST" and path == base + "/link":
+                result = TG.create_link(scope, profile)
+            elif self.command == "POST" and path == base + "/link/confirm":
+                result = TG.confirm(scope, profile, data.get("sessionId"))
+            elif self.command == "DELETE" and path == base + "/link":
+                result = TG.cancel(scope, profile, data.get("sessionId"))
+            elif self.command == "DELETE" and path == base:
+                result = TG.disconnect(scope, profile)
+            elif notification and self.command == "POST":
+                result = TG.enqueue(scope, profile, data.get("tasks"))
+            elif notification and self.command == "GET":
+                ids = parse_qs(urlparse(self.path).query).get("ids", [""])[0].split(",")
+                result = TG.receipts(scope, profile, ids)
+            else:
+                raise ApiError(405, "Метод не поддерживается.")
+            self.reply(200, result)
+        except ApiError as exc:
+            self.reply(exc.status, {"error": exc.message})
+        except (ValueError, KeyError, TypeError, AttributeError):
+            self.reply(422, {"error": "Проверьте данные запроса."})
+        except sqlite3.Error:
+            self.reply(503, {"error": "Хранилище временно недоступно."})
+        return True
+
+    def do_DELETE(self):
+        if not self.telegram_request():
+            self.send_error(404)
+
     def do_GET(self):
+        if self.telegram_request():
+            return
         if self.path == "/api/mail-mode":
             self.reply(200, {"mode": "smtp" if HOST else "internal"})
         else:
             super().do_GET()
 
     def do_POST(self):
+        if self.telegram_request():
+            return
         if self.path != "/api/leave-mail":
             return self.send_error(404)
         host = self.headers.get("Host", "")
@@ -105,4 +178,5 @@ class Portal(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    TG.start()
     ThreadingHTTPServer(("127.0.0.1", PORT), Portal).serve_forever()

@@ -12,10 +12,10 @@
   async function request(path="",method="GET",data){
     const activeController=new AbortController();controller=activeController;const timeout=setTimeout(()=>activeController.abort(),8000);
     try {
-      const response=await fetch(endpoint+path,{method,credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json",...(method!=="GET"?{"Content-Type":"application/json","X-Requested-With":"DNFX-Portal"}:{})},...(data?{body:JSON.stringify(data)}:{}),signal:activeController.signal});
+      const response=await fetch(endpoint+path,{method,credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json",...(["localhost","127.0.0.1"].includes(location.hostname)?{"X-DNFX-Demo-Profile":String(owner)}:{}),...(method!=="GET"?{"Content-Type":"application/json","X-Requested-With":"DNFX-Portal"}:{})},...(data?{body:JSON.stringify(data)}:{}),signal:activeController.signal});
       if(response.status===404||response.status===503)return {available:false};
       if(response.status===401)throw new Error("Для подключения Telegram войдите в корпоративный аккаунт.");
-      if(!response.ok)throw new Error("Не удалось подтвердить действие. Попробуйте ещё раз.");
+      if(!response.ok){let message="Не удалось подтвердить действие. Попробуйте ещё раз.";try{message=(await response.json()).error||message;}catch{}throw new Error(message);}
       return await response.json();
     } finally {clearTimeout(timeout);if(controller===activeController)controller=null;}
   }
@@ -38,7 +38,7 @@
     return '<div class="tg-state"><span class="tg-status">Не подключён</span><h3>Рабочие уведомления в Telegram</h3><p>Свяжите свой аккаунт с @'+esc(info.botUsername)+', чтобы получать уведомления от DNFX BOT.</p></div><p class="tg-note">Одного ника в профиле недостаточно. Нужно один раз запустить бота и подтвердить свой аккаунт.</p><div class="tg-actions">'+button("connect","Подключить Telegram",'class="primary"')+'</div>';
   }
   function paint(){
-    panel.innerHTML='<div class="tg-heading"><span class="tg-icon" aria-hidden="true">➤</span><div><h2 id="telegramTitle">Подключение Telegram</h2><p>'+esc(people[owner][0])+' · '+esc(people[owner][1])+'</p></div>'+button("close","×",'class="round" aria-label="Закрыть подключение Telegram"')+'</div><div class="tg-content">'+body()+(error&&phase!=="error"?'<p role="alert" class="tg-error">'+esc(error)+'</p>':"")+'</div>';
+    panel.innerHTML='<div class="tg-heading"><span class="tg-icon" aria-hidden="true">➤</span><div><h2 id="telegramTitle">Подключение Telegram</h2><p>'+esc(people[owner][0])+' · '+esc(people[owner][1])+'</p></div>'+button("close","×",'class="round" aria-label="Закрыть подключение Telegram"')+'</div><div class="tg-content">'+(info?.mode==="local-demo"?'<p class="tg-local">Локальный тест · привязка действует для выбранного демо-профиля в этом браузере.</p>':'')+body()+(error&&phase!=="error"?'<p role="alert" class="tg-error">'+esc(error)+'</p>':"")+'</div>';
   }
   function schedule(){
     clearTimeout(timer);
