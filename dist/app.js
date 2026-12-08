@@ -210,6 +210,7 @@ function renderCalendar() {
   $("calendar").innerHTML=cells.join("");
 }
 function mailList() {
+  if(window.portalMail) return window.portalMail.preview();
   const approvals=(state.approvalMail || []).filter(m=>m.to===state.active).map(m=>
     '<button data-act="approval-letter" data-id="'+esc(m.id)+'" class="mailrow '+(m.read?"":"unread")+'"><small>'+
     short(m.date)+'</small><b>'+esc(people[m.from][0])+'</b><span class="subject">Согласование отпуска · '+range(m)+'</span></button>').join("");
@@ -376,7 +377,7 @@ document.addEventListener("click",event=>{
       if(date) openDayCard(date);
       break;
     }
-    case "mailbox": show("Входящие",mailList()); break;
+    case "mailbox": window.portalMail.open(); break;
     case "approval-letter": {
       const m=(state.approvalMail || []).find(mail=>mail.id===id && mail.to===state.active);
       if(!m) break;
