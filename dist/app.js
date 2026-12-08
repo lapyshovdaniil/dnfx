@@ -286,7 +286,7 @@ function render() {
   const upcoming=state.leaves.filter(l=>l.end>=demoDay && l.type!=="sick").sort((a,b)=>a.start.localeCompare(b.start));
   $("myLeave").textContent=upcoming.filter(l=>l.who===state.active).map(range).join(" · ")||"Даты не запланированы";
   $("leaves").innerHTML=upcoming.filter(l=>l.who!==state.active).slice(0,3).map(l=>person(l.who,'<span class="when">'+range(l)+'</span>')).join("")||empty("Пока нет запланированных отпусков.");
-  $("contacts").innerHTML=people.map((p,id)=>id).filter(id=>id!==state.active).slice(0,3).map(id=>person(id)).join("");
+  $("contacts").innerHTML=people.map((p,id)=>id).filter(id=>id!==state.active).slice(0,3).map(id=>'<button type="button" class="contact-person" data-act="employee" data-id="'+id+'">'+person(id)+'</button>').join("");
   document.dispatchEvent(new Event("portal-render"));
 }
 const input = (label,name,type="text",attrs="")=>'<label>'+label+'<input required name="'+name+'" type="'+type+'" '+attrs+'></label>';
@@ -398,7 +398,8 @@ document.addEventListener("click",event=>{
     case "todo": form("todo","Новое дело",input("Что нужно сделать?","title","text",'maxlength="150"'),"Добавить"); break;
     case "log": worklogPlanner.open(); break;
     case "leave": vacationPlanner.open(); break;
-    case "people": show("Все сотрудники",'<input type="search" aria-label="Найти сотрудника" id="search" placeholder="Имя или должность"><div id="directory"></div>'); directory(); break;
+    case "people": companyDirectory.open(); break;
+    case "employee": companyDirectory.open(Number(id)); break;
     case "profile": show("Демо-профили",people.map(([name,role],i)=>'<button class="choice" data-act="switch" data-id="'+i+'"><b>'+name+(i===state.active?" ✓":"")+'</b><small>'+role+'</small></button>').join(""));break;
     case "switch": state.active=Number(id); modal.close(); displayDate(demoDay); save(); break;
 

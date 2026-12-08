@@ -189,5 +189,15 @@ const worklogPlanner = (() => {
     } finally {submitting=false;if($("worklogSubmit"))$("worklogSubmit").disabled=false;}
   });
   window.addEventListener("storage",event=>{if((event.key===key||event.key===null)&&panel.open)panel.close();});
-  return {open};
+  function getProjects() {
+    return projects.map(project=>({...project,sourceName:sourceName(project.source)}));
+  }
+  function getTasks(projectId) {
+    return tasks.filter(task=>task.project===projectId).map(task=>({...task}));
+  }
+  function openProject(project) {
+    open();
+    if(projects.some(item=>item.id===project)) {projectId=project;paint();}
+  }
+  return {open,getProjects,getTasks,openProject};
 })();
