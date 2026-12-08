@@ -281,7 +281,7 @@ function render() {
   $("jira").innerHTML=primary?issues.map(([code,title,project],i)=>'<button class="jrow" data-act="issue" data-id="'+i+'"><b>'+code+'</b><span>'+title+'</span><span class="tag">Jira '+project+'</span></button>').join(""):empty("Назначенных задач Jira нет.");
   $("tasks").innerHTML=tasks.map(t=>{
     const late=!t.done && t.due<demoDay;
-    return '<div class="task"><label><input type="checkbox" data-type="tasks" data-id="'+t.id+'" '+(t.done?"checked":"")+'><span class="'+(t.done?"done":"")+'"><b>'+esc(t.title)+'</b><small>'+people[t.from][0]+'</small></span></label><span class="due '+(late?"over":"")+'">'+(t.done?"Готово":"до "+short(t.due)+(late?" · просрочено":""))+'</span></div>';
+    return '<div class="task"><label class="tp-check"><input aria-label="Выполнено: '+esc(t.title)+'" type="checkbox" data-type="tasks" data-id="'+t.id+'" '+(t.done?"checked":"")+'></label><span class="task-content '+(t.done?"done":"")+'"><button type="button" class="task-name" data-task-detail="'+esc(t.id)+'">'+esc(t.title)+'</button><small>'+people[t.from][0]+'</small></span><span class="due '+(late?"over":"")+'">'+(t.done?"Готово":"до "+short(t.due)+(late?" · просрочено":""))+'</span></div>';
   }).join("")||empty("Пока нет поручений.");
   $("todos").innerHTML=own(state.todos).map(t=>'<label class="todo"><input type="checkbox" data-type="todos" data-id="'+t.id+'" '+(t.done?"checked":"")+'><span class="'+(t.done?"done":"")+'">'+esc(t.title)+'</span></label>').join("");
   const upcoming=state.leaves.filter(l=>l.end>=demoDay && l.type!=="sick").sort((a,b)=>a.start.localeCompare(b.start));
@@ -392,10 +392,7 @@ document.addEventListener("click",event=>{
       if(!state.read.includes(Number(id))) state.read.push(Number(id));
       save(); show(letters[id][1],'<p class="detail">'+letters[id][0]+' · 2 ноября</p><p class="empty">'+letters[id][2]+'</p>');break;
     case "issue": show(issues[id][1],'<p class="detail">'+issues[id][0]+' · Jira '+issues[id][2]+'</p>'+person(state.active)+'<p class="empty">В работе</p>'); break;
-    case "assign":
-      form("assign","Поручить задачу",input("Что нужно сделать?","title","text",'maxlength="150"')+
-        '<label>Исполнитель<select name="who">'+people.map(([name],i)=>'<option value="'+i+'" '+(i===(state.active===0?1:0)?"selected":"")+'>'+name+'</option>').join("")+'</select></label>'+
-        input("Срок","due","date",'value="'+demoDay+'"'),"Поставить задачу"); break;
+    case "assign": taskPlanner.open(); break;
     case "todo": form("todo","Новое дело",input("Что нужно сделать?","title","text",'maxlength="150"'),"Добавить"); break;
     case "log": worklogPlanner.open(); break;
     case "leave": vacationPlanner.open(); break;

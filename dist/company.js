@@ -113,7 +113,7 @@ const companyDirectory = (() => {
       projectList(mine,"Открытые проекты",id);
     return '<div class="org-profile"><span class="avatar">'+people[id][2]+'</span><div><h3>'+esc(people[id][0])+
       (id===state.active?' <em>Вы</em>':'')+'</h3><p>'+esc(people[id][1])+'</p><div class="org-position">'+
-      action("department",dept.id,esc(dept.name))+(teamOf(id)?'<small> / '+esc(teamOf(id).name)+'</small>':'')+'</div></div></div>'+
+      action("department",dept.id,esc(dept.name))+(teamOf(id)?'<small> / '+esc(teamOf(id).name)+'</small>':'')+'</div></div>'+ (id!==state.active?'<button type="button" class="task-profile-assign" data-task-assign="'+id+'">Поручить задачу</button>':'')+'</div>'+
       '<nav class="org-profile-tabs" aria-label="Карточка сотрудника">'+tabs.map(([tab,title])=>'<button type="button" data-org-tab="'+tab+'" aria-pressed="'+(route.tab===tab)+'">'+title+'</button>').join("")+'</nav>'+content;
   }
   function projectList(items,title="Открытые проекты",who=null) {
@@ -150,5 +150,5 @@ const companyDirectory = (() => {
     const button=event.target.closest("[data-org-view]");
     if(button) navigate({view:button.dataset.orgView,id:button.dataset.orgId,tab:"overview"});
   });
-  return {open};
+  return {open,getEmployees:()=>people.map(([name,role,initials],id)=>({id,name,role,initials,department:departmentOf(id).name,team:teamOf(id)?.name||""}))};
 })();
