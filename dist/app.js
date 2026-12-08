@@ -240,6 +240,18 @@ window.addEventListener("resize", () => {
   if (alertsPanel.matches(":popover-open")) positionAlerts();
 });
 
+function worklogSeconds(log) {
+  const value=log.seconds ?? Number(log.hours)*3600;
+  return Number.isFinite(value) && value>=0 ? Math.round(value) : 0;
+}
+function loggedSecondsForDate(date,who=state.active) {
+  const base=who===0 && date===demoDay ? 14400 : 0;
+  return base+state.logs.filter(log=>log.who===who && (log.date||demoDay)===date).reduce((sum,log)=>sum+worklogSeconds(log),0);
+}
+function durationText(seconds) {
+  const total=Math.round(seconds/60),hours=Math.floor(total/60),minutes=total%60;
+  return (hours?hours+" ч":"")+(hours&&minutes?" ":"")+(minutes?minutes+" мин":"") || "0 ч";
+}
 function render() {
   const primary=state.active===0;
   const [fullName,,initials]=people[state.active];
@@ -257,10 +269,10 @@ function render() {
     people[task.from][0] + ' · до ' + short(task.due) + '</small></div>'
   ).join("") || empty("Новых поручений нет.");
   $("nextText").textContent=primary?"13:00 · Статус Unit 32":"Встреч нет";
-  const hours=(primary?4:0)+own(state.logs).reduce((sum,log)=>sum+log.hours,0);
-  const h=hours.toLocaleString("ru-RU")+" ч";
+  const seconds=loggedSecondsForDate(demoDay);
+  const h=durationText(seconds);
   $("topHours").textContent=h+" из 8 ч";
-  $("progress").value=hours;
+  $("progress").value=seconds/3600;
   $("progress").setAttribute("aria-label","Списано "+h+" из 8 ч");
   renderAgenda();
   renderCalendar();
@@ -384,12 +396,7 @@ document.addEventListener("click",event=>{
         '<label>Исполнитель<select name="who">'+people.map(([name],i)=>'<option value="'+i+'" '+(i===(state.active===0?1:0)?"selected":"")+'>'+name+'</option>').join("")+'</select></label>'+
         input("Срок","due","date",'value="'+demoDay+'"'),"Поставить задачу"); break;
     case "todo": form("todo","Новое дело",input("Что нужно сделать?","title","text",'maxlength="150"'),"Добавить"); break;
-    case "log": {
-      const options=state.active===0?issues.map(([code,title])=>'<option>'+code+' · '+title+'</option>').join(""):"";
-      form("log","Списать время",'<label>Работа<select name="work">'+options+'<option>Внутренние задачи</option></select></label>'+
-        input("Количество часов","hours","number",'min="0.25" max="24" step="0.25" value="1"'),"Списать");
-      break;
-    }
+    case "log": worklogPlanner.open(); break;
     case "leave": vacationPlanner.open(); break;
     case "people": show("Все сотрудники",'<input type="search" aria-label="Найти сотрудника" id="search" placeholder="Имя или должность"><div id="directory"></div>'); directory(); break;
     case "profile": show("Демо-профили",people.map(([name,role],i)=>'<button class="choice" data-act="switch" data-id="'+i+'"><b>'+name+(i===state.active?" ✓":"")+'</b><small>'+role+'</small></button>').join(""));break;
@@ -439,8 +446,6 @@ document.addEventListener("submit",e=>{
       message="Задача назначена · "+people[data.who][0];break;
     case "todo":
       state.todos.push({id:uid(),title:data.title.trim(),who:state.active,done:false});message="Дело добавлено";break;
-    case "log":
-      state.logs.push({who:state.active,work:data.work,hours:Number(data.hours)});message="Время списано";break;
 
   }
   modal.close();toast(message);save();
