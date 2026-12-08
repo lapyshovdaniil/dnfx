@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#191320"><title>Личный кабинет · Диджитал Феникс</title><link rel="icon" href="brand/favicon.png"><script src="theme.js"></script><link rel="stylesheet" href="style.css?v=create-events-1"><link rel="stylesheet" href="desktop.css?v=2"><link rel="stylesheet" href="office.css?v=reference-plans-1"><link rel="stylesheet" href="vacations.css?v=soft-grid-1"><script defer src="app.js?v=office-1"></script><script defer src="desktop.js?v=3"></script><script defer src="vacations.js?v=soft-grid-1"></script><script defer src="office.js?v=reference-plans-1"></script><script defer src="wave.js"></script></head>
+<body>
+<header><div class="bar"><a class="brand" href="./"><img src="brand/phoenix.svg" alt="Диджитал Феникс"><span>Личный кабинет</span></a><div class="userbar"><span id="headerDate"></span>
+<button class="round theme-switch" id="themeSwitch" type="button" aria-label="Включить светлую тему" title="Включить светлую тему">
+  <svg class="sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+  <svg class="moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20.9 13.2A9 9 0 0 1 10.8 3.1a9 9 0 1 0 10.1 10.1Z"/></svg>
+</button><button class="round" id="alertsButton" type="button" popovertarget="alertsPanel" aria-label="Уведомления"><i data-icon="bell"></i><span id="alertCount"></span></button>
+<section id="alertsPanel" class="alerts-panel" popover="auto" aria-labelledby="alertsTitle">
+  <h3 id="alertsTitle">Уведомления</h3>
+  <div id="alertsList"></div>
+</section>
+<button type="button" class="round" id="settingsButton" popovertarget="settingsPanel" aria-label="Настройки" title="Настройки">⚙</button>
+<section id="settingsPanel" class="settings-panel" popover="auto" aria-labelledby="settingsTitle">
+  <h3 id="settingsTitle">Настройки</h3>
+  <button type="button" data-desktop="customize">Настройки рабочего стола</button>
+  <button type="button" data-desktop="logout">Выйти из личного кабинета</button>
+</section>
+<button class="profile" data-act="profile"><span class="avatar" id="initials"></span><strong id="userName"></strong><i data-icon="down"></i></button></div></div></header>
+<main><section class="intro"><canvas class="intro-wave" aria-hidden="true"></canvas><div><h1 id="greet"></h1><p id="summary"></p></div><div class="metrics"><button data-act="next" class="metric"><i data-icon="video"></i><span>Следующая встреча<strong id="nextText"></strong></span></button><div class="intro-time"><button data-act="log" class="metric"><i data-icon="clock"></i><span>Списано сегодня<strong id="topHours"></strong></span></button><progress id="progress" max="8"></progress><button class="link" data-act="log">Списать время</button></div></div></section>
+<div class="legend"><span></span>Итерация 1 <span></span>Следующие итерации</div>
+<div class="columns"><section><h2>Мой день</h2><article><div class="head"><h3>Расписание</h3><div class="nav"><button data-act="day-prev" aria-label="Предыдущий день">‹</button><button class="date" data-act="today" id="agendaDate"></button><button data-act="day-next" aria-label="Следующий день">›</button></div></div><button class="link calendar-create" data-act="create-event" aria-label="Создать дело или встречу в расписании">+ Создать</button><div id="agendaOffice"></div><div id="agenda"></div></article>
+<article><div class="head"><h3>Почта</h3><button class="link" data-act="mailbox">Открыть почту</button></div><div id="mail"></div></article></section>
+<section><h2>Мои задачи</h2><article><div class="head"><h3>Задачи Jira</h3><small>Из всех Jira компании</small></div><div id="jira" class="stack"></div><div class="later-note">Списание времени из задачи · Следующая итерация</div></article>
+<article><div class="head"><h3>Задачи от коллег</h3><button class="link" data-act="assign">+ Поручить</button></div><div id="tasks" class="stack"></div></article>
+<article><div class="head"><h3>Мои дела</h3></div><div id="todos"></div><button class="add" data-act="todo">+ Добавить дело</button></article>
+<article class="later"><div class="head"><h3>Merge requests и CI</h3><small>Следующая итерация</small></div></article></section>
+<section><h2>Я и компания</h2>
+<article><div class="head"><h3>Календарь</h3><div class="nav"><button data-act="month-prev" aria-label="Предыдущий месяц">‹</button><button data-act="month-next" aria-label="Следующий месяц">›</button></div></div><button class="link calendar-create" data-act="create-event" aria-label="Создать дело или встречу в календаре">+ Создать</button><button class="link calendar-create office-entry-button" data-office-open>Место в офисе</button><h4 id="month"></h4><div class="calendar" id="calendar"></div></article>
+<article><div class="head"><h3>Отпуска</h3></div><div class="vac"><div><small>Мой отпуск</small><strong id="myLeave"></strong></div><button class="primary compact" data-act="leave">+ Отпуск</button></div><h4 class="sub">Ближайшие отпуска отдела</h4><div id="leaves"></div></article>
+<article class="later"><div class="head"><h3>Новости компании</h3><small>Будущая итерация</small></div></article>
+<article><div class="head"><h3>Мои контакты</h3><button class="link" data-act="people">Все сотрудники</button></div><div id="contacts"></div></article>
+<article class="later"><div class="head"><h3>Моя зарплата</h3><small>Следующая итерация</small></div></article></section></div></main>
+<section id="signedOut" class="signed-out" aria-labelledby="loginTitle" hidden>
+  <img src="brand/phoenix.svg" alt="Диджитал Феникс">
+  <h1 id="loginTitle">Личный кабинет</h1>
+  <p>Выберите профиль для входа в демоверсию</p>
+  <div id="loginProfiles"></div>
+</section>
+<section popover="auto" id="dayCard" class="day-card" role="dialog" aria-labelledby="dayTitle">
+  <div class="day-head">
+    <div><h3 id="dayTitle"></h3><div id="dayWeek"></div></div>
+    <button class="round" type="button" aria-label="Закрыть карточку дня" popovertarget="dayCard" popovertargetaction="hide" autofocus>×</button>
+  </div>
+  <div id="dayOffice"></div><div id="dayMeetings"></div><button type="button" class="link calendar-create" data-act="create-event">+ Создать на этот день</button><button type="button" class="link calendar-create office-entry-button" data-office-open>Место в офисе</button>
+</section>
+<dialog id="vacations" aria-labelledby="vacTitle">
+  <div class="vac-shell">
+    <div class="vac-heading"><div><h2 id="vacTitle">Отпуска</h2><small id="vacUser"></small></div>
+      <button class="round" data-v="close" aria-label="Закрыть раздел отпусков">×</button></div>
+    <div class="vac-mainnav" aria-label="Разделы отпусков">
+      <button data-v="section" data-id="work">Рабочий календарь</button>
+      <button data-v="section" data-id="profile">Личный кабинет</button>
+    </div>
+    <nav id="vacTabs" aria-label="Представления раздела"></nav>
+    <div id="vacBody"></div>
+    <div id="vacMessage" role="status"></div>
+    <section id="vacDraft" popover="manual" role="dialog" aria-labelledby="vacDraftTitle">
+      <div class="v-draft-head"><h3 id="vacDraftTitle">Отпуск</h3><button type="button" class="round" popovertarget="vacDraft" popovertargetaction="hide" aria-label="Отменить выделение">×</button></div>
+      <strong id="vacDraftRange"></strong><small id="vacDraftDays"></small>
+      <p class="checkmsg" role="alert" id="vacDraftError"></p>
+      <button type="button" id="vacDraftSend" class="primary">Отправить на согласование</button>
+    </section>
+  </div>
+</dialog>
+<dialog id="dialog" aria-labelledby="modalTitle"><div class="modal-head"><h3 id="modalTitle"></h3><button data-act="close" class="round" aria-label="Закрыть">×</button></div><div id="modalBody"></div></dialog><div role="status" id="toast"></div>
+</body></html>
