@@ -141,7 +141,7 @@ const officeBooking = (() => {
     if(!seat) {node.innerHTML='<p class="detail">Место пока не выбрано</p>';return;}
     const b=occupied(seat);
     node.innerHTML='<h3>'+esc(kind==="room"?names(office())[seat]:"Место "+seat)+'</h3><p>'+fullDateLabel(date)+(kind==="room"?" · "+start+"–"+end:" · весь день")+'</p>'+
-      (b?'<p>'+esc(b.record?.who===state.active?"Вы уже забронировали это место": "Занято · "+people[b.who][0])+'</p>':
+      (b?'<p>'+esc(b.record?.who===state.active?"Вы уже забронировали это место": "Место занято")+'</p>'+person(b.who):
       '<button class="primary" data-office="confirm">'+(targetForm?"Выбрать для встречи":"Забронировать")+'</button>');
   }
   const fullDateLabel=d=>format(d,{day:"numeric",month:"long",year:"numeric"});

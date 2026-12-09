@@ -122,7 +122,7 @@ const vacationPlanner = (() => {
     return '<div class="v-calendar-head"><div class="nav">'+button("prev","‹","","v-prev")+'<h3>'+monthName+'</h3>'+button("next","›","","v-next")+'</div>'+legend+'</div>'+
       '<div class="v-scroll"><table class="v-grid"><caption class="sr-v">График отпусков за '+monthName+'</caption><thead><tr><th>Сотрудник</th>'+
       dates.map(d=>'<th scope="col" '+(d.iso===today?'aria-current="date" title="Сегодня" ':'')+'class="'+(d.weekend?"weekend ":"")+(d.iso===today?"v-today":"")+'">'+d.day+'<small>'+d.wd+'</small></th>').join("")+'</tr></thead><tbody>'+
-      names.map(([i,name])=>'<tr'+(i===state.active?' class="v-my-row"':'')+'><th scope="row">'+name+
+      names.map(([i,name])=>'<tr'+(i===state.active?' class="v-my-row"':'')+'><th scope="row"><button type="button" class="employee-text-link" data-person-open="'+i+'">'+esc(name)+'</button>'+
         (i===state.active?' <span class="v-me">Вы</span>':'')+'</th>'+dates.map(d=>{
         const l=records.find(r=>r.who===i&&r.start<=d.iso&&r.end>=d.iso);
         const title=name+' · '+fullDate(d.iso)+(l?' · '+absenceType(l)[0]+' · '+status(l):'');
@@ -224,7 +224,7 @@ const vacationPlanner = (() => {
     }catch(error){show("Не удалось изменить заявку",'<p>'+esc(error.message)+'</p>'+button("detail","Вернуться к заявке",id));}
   }
   function detail(l) {
-    show("Карточка отпуска",'<div class="v-print"><h3>'+fullName(l.who)+'</h3><dl class="card-facts"><div class="card-fact-wide"><dt>Даты отпуска</dt><dd>'+period(l)+'</dd></div><div><dt>Вид отсутствия</dt><dd>'+absenceType(l)[0]+'</dd></div><div><dt>Продолжительность</dt><dd>'+dayLabel(days(l.start,l.end))+'</dd></div><div class="card-fact-wide"><dt>Статус заявки</dt><dd class="card-fact-status">'+status(l)+'</dd></div>'+(Number.isInteger(l.approver)?'<div class="card-fact-wide"><dt>Согласующий</dt><dd>'+esc(people[l.approver][0])+'</dd></div>':'')+'</dl></div><div class="v-actions">'+
+    show("Карточка отпуска",'<div class="v-print"><h3><button type="button" class="employee-text-link" data-person-open="'+l.who+'">'+fullName(l.who)+'</button></h3><dl class="card-facts"><div class="card-fact-wide"><dt>Даты отпуска</dt><dd>'+period(l)+'</dd></div><div><dt>Вид отсутствия</dt><dd>'+absenceType(l)[0]+'</dd></div><div><dt>Продолжительность</dt><dd>'+dayLabel(days(l.start,l.end))+'</dd></div><div class="card-fact-wide"><dt>Статус заявки</dt><dd class="card-fact-status">'+status(l)+'</dd></div>'+(Number.isInteger(l.approver)?'<div class="card-fact-wide"><dt>Согласующий</dt><dd><button type="button" class="employee-text-link" data-person-open="'+l.approver+'">'+esc(people[l.approver][0])+'</button></dd></div>':'')+'</dl></div><div class="v-actions">'+
       (l.who===state.active && !l.deletedAt && !approved(l) && l.start>=demoDay?button("edit","Изменить даты",l.id):"")+
       (vacationLifecycle.canApprove(l,state.active,approver(l))?button("approve","Согласовать",l.id,"primary"):"")+
       (l.who===state.active && !l.deletedAt && l.status==="pending"?button("withdraw","Отозвать согласование",l.id):"")+
@@ -527,7 +527,7 @@ const vacationPlanner = (() => {
       case "prev": case "next": {const d=new Date(year,month+(v==="next"?1:-1),1);year=d.getFullYear();month=d.getMonth();break;}
       case "locate": if(!l)return;if(modal.open) modal.close();view="calendar";month=parse(l.start).getMonth();year=parse(l.start).getFullYear();break;
       case "detail": if(l)detail(l);return;
-      case "person": show("Карточка сотрудника",profile(Number(id)));return;
+      case "person": if(window.employeeProfiles)employeeProfiles.open(Number(id));else show("Карточка сотрудника",profile(Number(id)));return;
       case "history": if(l)show("История отпуска",'<h4>'+period(l)+'</h4>'+l.history.map(h=>'<div class="notice"><b>'+esc(h.text)+'</b><small>'+fullDate(h.date)+'</small></div>').join(""));return;
       case "print": if(l){show("Отпуск",'<div class="v-print"><h3>Сведения об отпуске</h3><p>'+fullName(l.who)+'</p><p>'+period(l)+'</p><p>'+absenceType(l)[0]+' · '+dayLabel(days(l.start,l.end))+' · '+status(l)+'</p></div>'+button("print-now","Печать"));}return;
       case "print-now": window.print();return;

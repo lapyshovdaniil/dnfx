@@ -97,9 +97,12 @@ function plural(n, forms) {
   return new Intl.PluralRules("ru").select(n)==="one" ? forms[0] :
     new Intl.PluralRules("ru").select(n)==="few" ? forms[1] : forms[2];
 }
+function personAvatar(id,extra="") {
+  return window.employeeProfiles?employeeProfiles.avatar(id,extra):'<span class="avatar '+esc(extra)+'">'+esc(people[id][2])+'</span>';
+}
 function person(id, suffix="") {
-  const [name,role,initials]=people[id];
-  return '<div class="person"><span class="avatar">'+initials+'</span><div><b>'+name+'</b><small>'+role+'</small></div>'+suffix+'</div>';
+  const [name,role]=people[id];
+  return '<div class="person"><button type="button" class="person-link" data-person-open="'+id+'">'+personAvatar(id)+'<span><b>'+esc(name)+'</b><small>'+esc(role)+'</small></span></button>'+suffix+'</div>';
 }
 function show(title, html) {
   $("modalTitle").textContent=title;
@@ -262,7 +265,7 @@ function render() {
   $("greet").textContent="Хорошего дня, "+firstName+"!";
   $("headerDate").textContent="Вторник, 3 ноября 2026 · 13:00";
   $("userName").textContent=firstName;
-  $("initials").textContent=initials;
+  $("initials").innerHTML=window.employeeProfiles?.get(state.active).photo?'<img src="'+employeeProfiles.get(state.active).photo+'" alt="">':esc(initials);
   $("summary").textContent=(primary?"Сегодня 4 встречи, 5 задач в Jira и ":"Сегодня встреч нет. ")+openCount+" "+plural(openCount,["задача","задачи","задач"])+" от коллег";
   $("alertCount").textContent=tasks.filter(t=>!t.done && !state.seenTasks.includes(t.id)).length || "";
   $("alertsList").innerHTML = tasks.filter(task => !task.done).map(task =>
@@ -281,13 +284,13 @@ function render() {
   $("jira").innerHTML=primary?issues.map(([code,title,project],i)=>'<button class="jrow" data-act="issue" data-id="'+i+'"><b>'+code+'</b><span>'+title+'</span><span class="tag">Jira '+project+'</span></button>').join(""):empty("Назначенных задач Jira нет.");
   $("tasks").innerHTML=tasks.map(t=>{
     const late=!t.done && t.due<demoDay;
-    return '<div class="task">'+(t.kind==="overtime"?'<span class="ot-task-icon" aria-hidden="true">↗</span>':'<label class="tp-check"><input aria-label="Выполнено: '+esc(t.title)+'" type="checkbox" data-type="tasks" data-id="'+t.id+'" '+(t.done?"checked":"")+'></label>')+'<span class="task-content '+(t.done?"done":"")+'"><button type="button" class="task-name" data-task-detail="'+esc(t.id)+'">'+esc(t.title)+'</button><small>'+people[t.from][0]+'</small></span><span class="due '+(late?"over":"")+'">'+(t.kind==="overtime"?(window.overtimePlanner?.statusForTask(t)||({approved:"Согласовано",rejected:"Отклонено",superseded:"Заменено новым запросом",cancelled:"Рассмотрение завершено"}[t.overtimeDecision]||"На согласовании")):(t.done?"Готово":"до "+short(t.due)+(late?" · просрочено":"")))+'</span></div>';
+    return '<div class="task">'+(t.kind==="overtime"?'<span class="ot-task-icon" aria-hidden="true">↗</span>':'<label class="tp-check"><input aria-label="Выполнено: '+esc(t.title)+'" type="checkbox" data-type="tasks" data-id="'+t.id+'" '+(t.done?"checked":"")+'></label>')+'<span class="task-content '+(t.done?"done":"")+'"><button type="button" class="task-name" data-task-detail="'+esc(t.id)+'">'+esc(t.title)+'</button><small><button type="button" class="employee-text-link" data-person-open="'+t.from+'">'+esc(people[t.from][0])+'</button></small></span><span class="due '+(late?"over":"")+'">'+(t.kind==="overtime"?(window.overtimePlanner?.statusForTask(t)||({approved:"Согласовано",rejected:"Отклонено",superseded:"Заменено новым запросом",cancelled:"Рассмотрение завершено"}[t.overtimeDecision]||"На согласовании")):(t.done?"Готово":"до "+short(t.due)+(late?" · просрочено":"")))+'</span></div>';
   }).join("")||empty("Пока нет поручений.");
   $("todos").innerHTML=own(state.todos).map(t=>'<label class="todo"><input type="checkbox" data-type="todos" data-id="'+t.id+'" '+(t.done?"checked":"")+'><span class="'+(t.done?"done":"")+'">'+esc(t.title)+'</span></label>').join("");
   const upcoming=state.leaves.filter(l=>!l.deletedAt && l.end>=demoDay && l.type!=="sick").sort((a,b)=>a.start.localeCompare(b.start));
   $("myLeave").textContent=upcoming.filter(l=>l.who===state.active).map(range).join(" · ")||"Даты не запланированы";
   $("leaves").innerHTML=upcoming.filter(l=>l.who!==state.active).slice(0,3).map(l=>person(l.who,'<span class="when">'+range(l)+'</span>')).join("")||empty("Пока нет запланированных отпусков.");
-  $("contacts").innerHTML=people.map((p,id)=>id).filter(id=>id!==state.active).slice(0,3).map(id=>'<button type="button" class="contact-person" data-act="employee" data-id="'+id+'">'+person(id)+'</button>').join("");
+  $("contacts").innerHTML=people.map((p,id)=>id).filter(id=>id!==state.active).slice(0,3).map(id=>'<div class="contact-person">'+person(id)+'</div>').join("");
   document.dispatchEvent(new Event("portal-render"));
 }
 const input = (label,name,type="text",attrs="")=>'<label>'+label+'<input required name="'+name+'" type="'+type+'" '+attrs+'></label>';

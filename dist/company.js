@@ -45,15 +45,17 @@ const companyDirectory = (() => {
   const departmentMembers=dept=>[...new Set([dept.lead,...dept.teams.flatMap(team=>team.members)])];
   let route,trail,query;
   function open(id) {
+    if(Number.isInteger(id)&&people[id]&&window.employeeProfiles){employeeProfiles.open(id);return;}
     route=Number.isInteger(id)&&people[id]?{view:"person",id,tab:"overview"}:{view:"company"};
     trail=[];query="";paint();panel.showModal();
   }
   function navigate(next) {
+    if(next.view==="person"&&window.employeeProfiles){employeeProfiles.open(Number(next.id));return;}
     trail.push({...route});route=next;query="";paint();
     $("orgContent").focus();
   }
   const action=(view,id,text,style="org-link")=>'<button type="button" class="'+style+'" data-org-view="'+view+'" data-org-id="'+esc(id)+'">'+text+'</button>';
-  const personButton=(id,note="")=>action("person",id,'<span class="avatar">'+people[id][2]+'</span><span><b>'+esc(people[id][0])+(id===state.active?' <em>Вы</em>':'')+'</b><small>'+esc(note||people[id][1])+'</small></span><span aria-hidden="true">→</span>',"org-person");
+  const personButton=(id,note="")=>action("person",id,personAvatar(id)+'<span><b>'+esc(people[id][0])+(id===state.active?' <em>Вы</em>':'')+'</b><small>'+esc(note||people[id][1])+'</small></span><span aria-hidden="true">→</span>',"org-person");
   function paint() {
     panel.innerHTML='<div class="org-shell"><header class="org-heading"><div><h2 id="companyTitle">Компания и сотрудники</h2>'+
       '<p>АО «Диджитал Феникс» · Демонстрационная структура</p></div><button type="button" class="round" data-org-close aria-label="Закрыть структуру компании">×</button></header>'+
@@ -135,7 +137,7 @@ const companyDirectory = (() => {
   function searchView() {
     const words=query.toLocaleLowerCase("ru").trim().split(/\s+/);
     const matches=text=>words.every(word=>text.toLocaleLowerCase("ru").includes(word));
-    const employees=people.map((_,id)=>id).filter(id=>matches(people[id][0]+" "+people[id][1]+" "+departmentOf(id).name+" "+(teamOf(id)?.name||"")));
+    const employees=people.map((_,id)=>id).filter(id=>matches(people[id][0]+" "+people[id][1]+" "+departmentOf(id).name+" "+(teamOf(id)?.name||"")+" "+(window.employeeProfiles?Object.values(employeeProfiles.get(id)).filter(v=>typeof v==="string"&&!v.startsWith("data:")).join(" "):"")));
     const foundProjects=projects().filter(project=>matches(project.name+" "+project.key+" "+project.sourceName));
     return employeeList(employees,"Найденные сотрудники")+projectList(foundProjects,"Найденные проекты");
   }
@@ -150,5 +152,6 @@ const companyDirectory = (() => {
     const button=event.target.closest("[data-org-view]");
     if(button) navigate({view:button.dataset.orgView,id:button.dataset.orgId,tab:"overview"});
   });
-  return {open,getManager:managerOf,getEmployees:()=>people.map(([name,role,initials],id)=>({id,name,role,initials,department:departmentOf(id).name,team:teamOf(id)?.name||""}))};
+  document.addEventListener("portal-render",()=>{if(panel.open)paintContent();});
+  return {open,getEmployeeDetail:id=>({department:departmentOf(id).name,direction:teamOf(id)?.name||"Управление",manager:managerOf(id),reports:reports(id),responsibility:responsibility[id],projects:projects().filter(p=>memberships.some(m=>m.project===p.id&&m.who===id)).map(p=>({...p,role:memberships.find(m=>m.project===p.id&&m.who===id).role}))}),getManager:managerOf,getEmployees:()=>people.map(([name,role,initials],id)=>({id,name,role,initials,department:departmentOf(id).name,team:teamOf(id)?.name||""}))};
 })();

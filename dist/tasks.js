@@ -11,9 +11,9 @@ window.taskPlanner = (() => {
   function picker(){
     const words=query.toLowerCase().trim().split(/\s+/);
     const matches=available().filter(p=>(!department||p.department===department)&&words.every(w=>(p.name+" "+p.role+" "+p.department+" "+p.team).toLowerCase().includes(w)));
-    return '<div class="tp-directory-heading"><h3>Кому поручить</h3><span>Выбрано: '+chosen.size+'</span></div><div class="tp-employees">'+(matches.map(p=>'<label class="tp-employee"><input type="checkbox" data-task-person="'+p.id+'" '+(chosen.has(p.id)?"checked":"")+'><span class="avatar">'+esc(p.initials)+'</span><span><b>'+esc(p.name)+'</b><small>'+esc(p.role)+'</small><small>'+esc(p.department)+'</small></span></label>').join("")||empty("Сотрудники не найдены."))+'</div>';
+    return '<div class="tp-directory-heading"><h3>Кому поручить</h3><span>Выбрано: '+chosen.size+'</span></div><div class="tp-employees">'+(matches.map(p=>'<label class="tp-employee"><input type="checkbox" data-task-person="'+p.id+'" '+(chosen.has(p.id)?"checked":"")+'>'+personAvatar(p.id)+'<span><b>'+esc(p.name)+'</b><small>'+esc(p.role)+'</small><small>'+esc(p.department)+'</small></span></label>').join("")||empty("Сотрудники не найдены."))+'</div>';
   }
-  function selectedPeople(){return [...chosen].map(id=>'<span class="tp-chip">'+esc(people[id][0])+action("remove","×",'data-id="'+id+'" aria-label="Убрать '+esc(people[id][0])+'"')+'</span>').join("")||'<span class="tp-hint">Выберите одного или нескольких сотрудников слева</span>';}
+  function selectedPeople(){return [...chosen].map(id=>'<span class="tp-chip"><button type="button" class="ep-person-chip-name" data-person-open="'+id+'">'+esc(people[id][0])+'</button>'+action("remove","×",'data-id="'+id+'" aria-label="Убрать '+esc(people[id][0])+'"')+'</span>').join("")||'<span class="tp-hint">Выберите одного или нескольких сотрудников слева</span>';}
   function paint(){
     if(view==="list"){paintList();return;}
     if(view==="detail"){paintDetail();return;}
