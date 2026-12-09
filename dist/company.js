@@ -150,5 +150,5 @@ const companyDirectory = (() => {
     const button=event.target.closest("[data-org-view]");
     if(button) navigate({view:button.dataset.orgView,id:button.dataset.orgId,tab:"overview"});
   });
-  return {open,getEmployees:()=>people.map(([name,role,initials],id)=>({id,name,role,initials,department:departmentOf(id).name,team:teamOf(id)?.name||""}))};
+  return {open,getManager:managerOf,getEmployees:()=>people.map(([name,role,initials],id)=>({id,name,role,initials,department:departmentOf(id).name,team:teamOf(id)?.name||""}))};
 })();

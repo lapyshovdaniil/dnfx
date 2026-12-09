@@ -281,7 +281,7 @@ function render() {
   $("jira").innerHTML=primary?issues.map(([code,title,project],i)=>'<button class="jrow" data-act="issue" data-id="'+i+'"><b>'+code+'</b><span>'+title+'</span><span class="tag">Jira '+project+'</span></button>').join(""):empty("Назначенных задач Jira нет.");
   $("tasks").innerHTML=tasks.map(t=>{
     const late=!t.done && t.due<demoDay;
-    return '<div class="task"><label class="tp-check"><input aria-label="Выполнено: '+esc(t.title)+'" type="checkbox" data-type="tasks" data-id="'+t.id+'" '+(t.done?"checked":"")+'></label><span class="task-content '+(t.done?"done":"")+'"><button type="button" class="task-name" data-task-detail="'+esc(t.id)+'">'+esc(t.title)+'</button><small>'+people[t.from][0]+'</small></span><span class="due '+(late?"over":"")+'">'+(t.done?"Готово":"до "+short(t.due)+(late?" · просрочено":""))+'</span></div>';
+    return '<div class="task">'+(t.kind==="overtime"?'<span class="ot-task-icon" aria-hidden="true">↗</span>':'<label class="tp-check"><input aria-label="Выполнено: '+esc(t.title)+'" type="checkbox" data-type="tasks" data-id="'+t.id+'" '+(t.done?"checked":"")+'></label>')+'<span class="task-content '+(t.done?"done":"")+'"><button type="button" class="task-name" data-task-detail="'+esc(t.id)+'">'+esc(t.title)+'</button><small>'+people[t.from][0]+'</small></span><span class="due '+(late?"over":"")+'">'+(t.kind==="overtime"?(window.overtimePlanner?.statusForTask(t)||"На согласовании"):(t.done?"Готово":"до "+short(t.due)+(late?" · просрочено":"")))+'</span></div>';
   }).join("")||empty("Пока нет поручений.");
   $("todos").innerHTML=own(state.todos).map(t=>'<label class="todo"><input type="checkbox" data-type="todos" data-id="'+t.id+'" '+(t.done?"checked":"")+'><span class="'+(t.done?"done":"")+'">'+esc(t.title)+'</span></label>').join("");
   const upcoming=state.leaves.filter(l=>l.end>=demoDay && l.type!=="sick").sort((a,b)=>a.start.localeCompare(b.start));
@@ -406,7 +406,7 @@ document.addEventListener("click",event=>{
 document.addEventListener("change",e=>{
   if(e.target.matches("[data-type]")) {
     const t=state[e.target.dataset.type].find(item=>item.id===e.target.dataset.id && item.who===state.active);
-    if(t){t.done=e.target.checked;save();}
+    if(t&&t.kind!=="overtime"){t.done=e.target.checked;save();}
   }
 });
 document.addEventListener("input",e=>{if(e.target.id==="search") directory(e.target.value);});

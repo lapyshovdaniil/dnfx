@@ -116,7 +116,9 @@ const worklogPlanner = (() => {
       minutes>0 && minutes<=1440;
     $("worklogSubmit").disabled=!valid||submitting;
     $("worklogSlider").setAttribute("aria-valuetext",durationText(Math.max(0,minutes)*60));
-    $("worklogDayTotal").textContent=valid?"За "+short(date)+" получится "+durationText(loggedSecondsForDate(date,owner)+minutes*60):"";
+    const projected=loggedSecondsForDate(date,owner)+minutes*60;
+    $("worklogDayTotal").textContent=valid?"За "+short(date)+" получится "+durationText(projected)+(projected>28800?" · Переработка +"+durationText(projected-28800)+". После списания потребуется согласование.":""):"";
+    $("worklogDayTotal").classList.toggle("ot-projected",valid&&projected>28800);
     $("worklogError").textContent=valid?"": "Укажите время от 1 минуты до 24 часов.";
   }
   function historyView() {
@@ -184,6 +186,7 @@ const worklogPlanner = (() => {
       state=latest;render();view="history";paint();
       $("worklogStatus").textContent=durationText(minutes*60)+" списано в "+task.key+". Запись сохранена в браузере.";
       entryId=uid();
+      if(loggedSecondsForDate(date,owner)>28800&&window.overtimePlanner)overtimePlanner.open(date);
     } catch(error) {
       $("worklogError").textContent=error.message || "Не удалось сохранить запись. Повторите попытку.";
     } finally {submitting=false;if($("worklogSubmit"))$("worklogSubmit").disabled=false;}

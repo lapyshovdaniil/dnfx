@@ -1,0 +1,20 @@
+const fs=require('node:fs');
+const vm=require('node:vm');
+const assert=require('node:assert/strict');
+const sandbox={window:{}};vm.runInNewContext(fs.readFileSync('dist/overtime-model.js','utf8'),sandbox);
+const m=sandbox.window.overtimeModel,day='2026-11-03';
+let counter=0;const id=()=>String(++counter),now='2026-12-09T08:00:00Z';
+const data=()=>({logs:[],tasks:[]});
+const append=(d,who,hours,date=day)=>d.logs.push({id:id(),who,date,hours,issueId:'fenix:1',sourceId:'fenix',work:'DM-2 · Data Map'});
+let count=0;
+function test(name,fn){fn();count++;console.log('PASS '+name);}
+test('Exactly eight hours has no overtime',()=>{const d=data();append(d,0,4);const s=m.snapshot(d,0,day,day);assert.equal(s.total,28800);assert.equal(s.extra,0);assert.throws(()=>m.create(d,s,[2],'',id,now));});
+test('Minute above eight triggers overtime and includes baseline honestly',()=>{const d=data();append(d,0,4+1/60);const s=m.snapshot(d,0,day,day);assert.equal(s.extra,60);assert.equal(s.rows.find(r=>r.key==='demo-base').seconds,14400);});
+test('Grouping preserves comments and isolates dates and profiles',()=>{const d=data();append(d,1,5);append(d,1,4);append(d,0,20);append(d,1,20,'2026-11-04');d.logs[0].comment='Результат';const s=m.snapshot(d,1,day,day);assert.equal(s.total,32400);assert.equal(s.rows.length,1);assert.equal(s.rows[0].comments[0],'Результат');});
+test('No approver and self approval are rejected',()=>{const d=data();append(d,1,9);const s=m.snapshot(d,1,day,day);assert.throws(()=>m.create(d,s,[],'',id,now));assert.throws(()=>m.create(d,s,[1],'',id,now));});
+test('Pending request deduplicates same worklogs',()=>{const d=data();append(d,1,9);const s=m.snapshot(d,1,day,day);const a=m.create(d,s,[2],'reason',id,now);const b=m.create(d,s,[2],'reason',id,now);assert.equal(a.request.id,b.request.id);assert.equal(b.duplicate,true);assert.equal(d.overtimeRequests.length,1);});
+test('New worklogs create a new immutable snapshot and supersede pending tasks',()=>{const d=data();append(d,1,9);const a=m.create(d,m.snapshot(d,1,day,day),[2],'',id,now).request;d.tasks.push({overtimeRequestId:a.id,who:2,done:false});append(d,1,1);const b=m.create(d,m.snapshot(d,1,day,day),[2],'',id,now).request;assert.equal(a.snapshot.total,32400);assert.equal(b.snapshot.total,36000);assert.equal(b.revision,2);assert.equal(a.status,'superseded');assert.equal(d.tasks[0].done,true);});
+test('Only assigned people can decide; all selected approvals required',()=>{const d=data();append(d,1,9);const r=m.create(d,m.snapshot(d,1,day,day),[2,3],'',id,now).request;d.tasks=r.approvers.map(a=>({who:a.who,overtimeRequestId:r.id,done:false}));assert.throws(()=>m.decide(d,r.id,4,'approved','',now));m.decide(d,r.id,2,'approved','',now);assert.equal(r.status,'pending');assert.equal(d.tasks[0].done,true);assert.equal(d.tasks[1].done,false);m.decide(d,r.id,3,'approved','',now);assert.equal(r.status,'approved');assert.throws(()=>m.decide(d,r.id,3,'approved','',now));});
+test('Rejection requires a reason and closes remaining tasks',()=>{const d=data();append(d,1,9);const r=m.create(d,m.snapshot(d,1,day,day),[2,3],'',id,now).request;d.tasks=r.approvers.map(a=>({who:a.who,overtimeRequestId:r.id,done:false}));assert.throws(()=>m.decide(d,r.id,2,'rejected','',now));m.decide(d,r.id,2,'rejected','Уточните причину',now);assert.equal(r.status,'rejected');assert.ok(d.tasks.every(t=>t.done));assert.equal(d.tasks[1].overtimeDecision,'cancelled');const next=m.create(d,m.snapshot(d,1,day,day),[2],'Уточнение',id,now).request;assert.equal(next.revision,2);});
+test('Additional time after approval needs separate request without changing approved history',()=>{const d=data();append(d,1,9);const r=m.create(d,m.snapshot(d,1,day,day),[2],'',id,now).request;m.decide(d,r.id,2,'approved','',now);append(d,1,1);assert.equal(m.matching(d,m.snapshot(d,1,day,day)),null);const next=m.create(d,m.snapshot(d,1,day,day),[2],'',id,now).request;assert.equal(r.status,'approved');assert.equal(next.status,'pending');});
+console.log(count+' overtime checks passed');
