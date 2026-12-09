@@ -10,7 +10,7 @@
   const widgetIds = [
     ["agenda", "mail"],
     ["jira", "tasks", "todos", "ci"],
-    ["calendar", "leaves", "news", "contacts", "salary"]
+    ["management", "calendar", "leaves", "news", "contacts", "salary"]
   ];
   const widgets = new Map();
   const defaults = groups.map((group, index) => ({
