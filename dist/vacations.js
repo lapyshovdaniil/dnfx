@@ -224,7 +224,7 @@ const vacationPlanner = (() => {
     }catch(error){show("Не удалось изменить заявку",'<p>'+esc(error.message)+'</p>'+button("detail","Вернуться к заявке",id));}
   }
   function detail(l) {
-    show("Карточка отпуска",'<div class="v-print"><h3>'+fullName(l.who)+'</h3><p>'+period(l)+'</p><p>'+absenceType(l)[0]+' · '+dayLabel(days(l.start,l.end))+' · '+status(l)+'</p>'+(Number.isInteger(l.approver)?'<p>Согласующий · '+esc(people[l.approver][0])+'</p>':'')+'</div><div class="v-actions">'+
+    show("Карточка отпуска",'<div class="v-print"><h3>'+fullName(l.who)+'</h3><dl class="card-facts"><div class="card-fact-wide"><dt>Даты отпуска</dt><dd>'+period(l)+'</dd></div><div><dt>Вид отсутствия</dt><dd>'+absenceType(l)[0]+'</dd></div><div><dt>Продолжительность</dt><dd>'+dayLabel(days(l.start,l.end))+'</dd></div><div class="card-fact-wide"><dt>Статус заявки</dt><dd class="card-fact-status">'+status(l)+'</dd></div>'+(Number.isInteger(l.approver)?'<div class="card-fact-wide"><dt>Согласующий</dt><dd>'+esc(people[l.approver][0])+'</dd></div>':'')+'</dl></div><div class="v-actions">'+
       (l.who===state.active && !l.deletedAt && !approved(l) && l.start>=demoDay?button("edit","Изменить даты",l.id):"")+
       (vacationLifecycle.canApprove(l,state.active,approver(l))?button("approve","Согласовать",l.id,"primary"):"")+
       (l.who===state.active && !l.deletedAt && l.status==="pending"?button("withdraw","Отозвать согласование",l.id):"")+

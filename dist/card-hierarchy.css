@@ -1,0 +1,174 @@
+/* Shared hierarchy for dashboard cards and expanded detail cards. */
+:root {
+  --card-divider: linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--muted) 17%, transparent) 14%,
+    color-mix(in srgb, var(--muted) 34%, transparent) 50%,
+    color-mix(in srgb, var(--muted) 17%, transparent) 86%,
+    transparent 100%);
+  --card-section-gap: 22px;
+}
+
+/* The heading remains a single unit; the divider introduces its contents. */
+.columns article:not(.later) > .head,
+.modal-head,
+:is(.office-heading,.wl-heading,.org-heading,.pm-heading,.tp-heading,.xc-heading,.tg-heading,.ot-heading),
+.org-section-heading,
+.org-card > h4,
+.wl-history-heading {
+  position: relative;
+  border-bottom: 0;
+}
+.columns article:not(.later) > .head {
+  padding-bottom: 13px;
+  margin-bottom: 15px;
+}
+.modal-head { padding-bottom: 16px; margin-bottom: 20px; }
+:is(.org-section-heading,.org-card > h4,.wl-history-heading) {
+  padding-bottom: 13px;
+  margin-bottom: 13px;
+}
+.columns article:not(.later) > .head::after,
+.modal-head::after,
+:is(.office-heading,.wl-heading,.org-heading,.pm-heading,.tp-heading,.xc-heading,.tg-heading,.ot-heading)::after,
+.org-section-heading::after,
+.org-card > h4::after,
+.wl-history-heading::after {
+  content: "";
+  position: absolute;
+  height: 1px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--card-divider);
+  pointer-events: none;
+}
+:is(.office-heading,.wl-heading,.org-heading,.pm-heading,.tp-heading,.xc-heading,.tg-heading,.ot-heading)::after {
+  left: 24px;
+  right: 24px;
+}
+
+/* Lines separate semantic sections, never every individual paragraph. */
+.meeting-section,
+.card-section,
+.ot-content > h3,
+.tp-detail > h4,
+.pm-message-body,
+.office-selected:not(:empty) {
+  position: relative;
+  padding-top: 20px;
+  border-top: 0;
+}
+.meeting-section { margin-top: var(--card-section-gap); }
+:is(.meeting-section,.card-section,.ot-content > h3,.tp-detail > h4,.pm-message-body,.office-selected:not(:empty))::before {
+  content: "";
+  position: absolute;
+  height: 1px;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: var(--card-divider);
+  pointer-events: none;
+}
+.meeting-section h4,
+.card-section > h4 {
+  margin: 0 0 10px;
+  font-size: .94rem;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--ink);
+}
+.meeting-section p,
+.meeting-section li,
+.card-section > p,
+.org-card > p {
+  font-size: .92rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.meeting-section li + li { margin-top: 7px; }
+.meeting-meta { gap: 8px 18px; line-height: 1.6; }
+.meeting-demo { margin-top: 9px; font-size: .78rem; }
+.meeting-people .person + .person { margin-top: 5px; }
+.person small { display: block; margin-top: 3px; line-height: 1.5; }
+
+/* Key facts have explicit labels and quieter metadata. */
+.card-facts {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 16px 22px;
+  margin: 18px 0 0;
+}
+.card-facts > div { min-width: 0; }
+.card-facts .card-fact-wide { grid-column: 1 / -1; }
+.card-facts dt {
+  font-size: .73rem;
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--muted);
+  margin: 0 0 5px;
+}
+.card-facts dd {
+  margin: 0;
+  font-size: .9rem;
+  line-height: 1.65;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.card-facts dd.card-fact-status { color: var(--accent); font-weight: 600; }
+.v-print > h3 { font-size: 1.03rem; line-height: 1.5; }
+.tp-detail .card-section { margin: 0; }
+.tp-detail .card-section > h4 { margin-bottom: 16px; }
+.tp-detail .card-section .tp-deadline { margin-top: 18px; }
+.tp-detail .card-section .tp-description { margin-top: 0; }
+.tp-detail-people { gap: 20px 35px; }
+.tp-detail-people > div > small { font-size: .73rem; margin-bottom: 8px; }
+
+/* Actions follow a final divider, with enough space for touch targets. */
+#modalBody > .v-actions:not(:empty),
+.tp-detail > .tp-actions,
+.tp-form > .tp-actions,
+.ot-content form > .ot-actions,
+.tg-content > .tg-actions,
+.pm-compose > .pm-actions,
+.desktop-footer {
+  position: relative;
+  padding-top: 18px;
+  border-top: 0;
+}
+#modalBody > .v-actions:not(:empty) { margin-top: 20px; }
+:is(#modalBody > .v-actions:not(:empty),.tp-detail > .tp-actions,.tp-form > .tp-actions,.ot-content form > .ot-actions,.tg-content > .tg-actions,.pm-compose > .pm-actions,.desktop-footer)::before {
+  content: "";
+  position: absolute;
+  height: 1px;
+  left: 0;
+  right: 0;
+  top: 0;
+  background: var(--card-divider);
+  pointer-events: none;
+}
+.tp-form > label,
+.ot-content form > label,
+.pm-compose > label,
+.wl-editor > label {
+  font-weight: 600;
+  line-height: 1.5;
+}
+.tp-form > label :is(input,textarea),
+.ot-content form > label :is(input,textarea),
+.pm-compose > label :is(input,textarea),
+.wl-editor > label :is(input,textarea) { font-weight: 400; }
+
+@media (max-width: 600px) {
+  :root { --card-section-gap: 18px; }
+  :is(.office-heading,.wl-heading,.org-heading,.pm-heading,.tp-heading,.xc-heading,.tg-heading,.ot-heading)::after { left: 16px; right: 16px; }
+  .card-facts { gap: 14px 16px; }
+  .meeting-section,.card-section,.ot-content > h3,.tp-detail > h4 { padding-top: 17px; }
+}
+@media (prefers-contrast: more) {
+  :root { --card-divider: linear-gradient(90deg,transparent,var(--muted) 16%,var(--muted) 84%,transparent); }
+}
+@media print {
+  .v-print .card-facts { color: #000; }
+  .v-print .card-facts :is(dt,dd) { color: #000; }
+}
