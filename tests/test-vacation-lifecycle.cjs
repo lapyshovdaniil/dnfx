@@ -1,0 +1,13 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const ctx={window:{}};vm.runInNewContext(fs.readFileSync('dist/vacation-lifecycle.js','utf8'),ctx);const m=ctx.window.vacationLifecycle;
+const now='2026-12-09T10:00:00Z';
+const data=()=>({leaves:[{id:'one',who:0,approver:1,start:'2026-12-10',end:'2026-12-16',status:'pending',history:[]}],approvalMail:[{id:'letter',leaveId:'one',read:false}]});
+let count=0;function test(name,fn){fn();count++;console.log('PASS '+name);}
+test('Pending request is approvable only by assigned person',()=>{const d=data();assert.ok(m.canApprove(d.leaves[0],1));assert.equal(m.canApprove(d.leaves[0],2),false);assert.equal(m.canApprove(d.leaves[0],0),false);});
+test('Only author can withdraw or delete',()=>{for(const action of ['withdraw','delete']){const d=data();assert.throws(()=>m.transition(d,'one',1,action,now));assert.equal(d.leaves[0].status,'pending');}});
+test('Withdraw keeps dates but invalidates old agreement and letter',()=>{const d=data();const l=m.transition(d,'one',0,'withdraw',now);assert.equal(l.status,'withdrawn');assert.equal(l.start,'2026-12-10');assert.equal(m.canApprove(l,1),false);assert.ok(d.approvalMail[0].invalidatedAt);assert.ok(d.approvalMail[0].read);assert.equal(l.history.length,1);assert.throws(()=>m.transition(d,'one',0,'withdraw',now));});
+test('Delete is recoverable and not approvable',()=>{const d=data();const l=m.transition(d,'one',0,'delete',now);assert.ok(l.deletedAt);assert.equal(m.canApprove(l,1),false);m.transition(d,'one',0,'restore',now);assert.equal(l.deletedAt,undefined);assert.equal(l.status,'withdrawn');assert.equal(m.canApprove(l,1),false);assert.ok(d.approvalMail[0].invalidatedAt);});
+test('Restore rejects overlap without changing deleted record',()=>{const d=data();m.transition(d,'one',0,'delete',now);d.leaves.push({id:'other',who:0,start:'2026-12-11',end:'2026-12-12'});assert.throws(()=>m.transition(d,'one',0,'restore',now));assert.ok(d.leaves[0].deletedAt);});
+test('Approved leave cannot be deleted or withdrawn',()=>{const d=data();d.leaves[0].status='approved';assert.throws(()=>m.transition(d,'one',0,'withdraw',now));assert.throws(()=>m.transition(d,'one',0,'delete',now));});
+test('Resubmission does not reactivate old letters',()=>{const d=data();m.transition(d,'one',0,'withdraw',now);d.leaves[0].status='pending';d.approvalMail.push({id:'new',leaveId:'one',read:false});assert.ok(d.approvalMail[0].invalidatedAt);assert.equal(d.approvalMail[1].invalidatedAt,undefined);assert.ok(m.canApprove(d.leaves[0],1));});
+console.log(count+' leave lifecycle checks passed');

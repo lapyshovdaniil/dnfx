@@ -148,3 +148,5 @@ body:has(#vacations[open]) { overflow: hidden; }
 .v-recipients .v-recipient[hidden] { display:none }
 .v-recipient b,.v-recipient small { display:block }
 .v-recipient small { color:var(--muted); margin-top:3px }
+
+.v-button.v-danger{color:var(--accent);border-color:var(--accent)}.v-deleted-link{display:block;margin:14px 0}.v-key.withdrawn,.v-grid td.withdrawn{background:var(--soft);border:1px dashed var(--muted)}

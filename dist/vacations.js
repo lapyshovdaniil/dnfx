@@ -31,7 +31,7 @@ const vacationPlanner = (() => {
   const dayLabel = n => n+" "+plural(Math.abs(n),["день","дня","дней"]);
   const period = l => fullDate(l.start)+" – "+fullDate(l.end);
   const approved = l => l.status === "approved";
-  const status = l => approved(l) ? "Согласован" : "На согласовании";
+  const status = l => l.deletedAt ? "Удалён" : approved(l) ? "Согласован" : l.status==="withdrawn" ? "Отозван · Черновик" : "На согласовании";
   const setOptions = (items,selected) => items.map(([value,label]) =>
     '<option value="'+esc(value)+'" '+(String(value)===String(selected)?"selected":"")+'>'+esc(label)+'</option>').join("");
   const button = (action,text,id="",style="v-button") => '<button type="button" class="'+style+'" data-v="'+action+'" data-id="'+esc(id)+'">'+text+'</button>';
@@ -74,7 +74,7 @@ const vacationPlanner = (() => {
     panel.showModal();
   }
   function annual(who=employee) {
-    return state.leaves.filter(l=>(who==="all" || l.who===Number(who)) &&
+    return state.leaves.filter(l=>!l.deletedAt && (who==="all" || l.who===Number(who)) &&
       l.start <= year+"-12-31" && l.end >= year+"-01-01").sort((a,b)=>a.start.localeCompare(b.start));
   }
   function counts(who) {
@@ -118,7 +118,7 @@ const vacationPlanner = (() => {
     const names=peopleOptions().filter(([i])=>employee==="all"||i===Number(employee));
     const records=annual();
     const monthName=first.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
-    const legend='<div class="v-legend"><span class="v-key v-today-key"></span>Сегодня<span class="v-key approved"></span>Согласован<span class="v-key pending"></span>На согласовании</div>';
+    const legend='<div class="v-legend"><span class="v-key v-today-key"></span>Сегодня<span class="v-key approved"></span>Согласован<span class="v-key pending"></span>На согласовании<span class="v-key withdrawn"></span>Отозван · Черновик</div>';
     return '<div class="v-calendar-head"><div class="nav">'+button("prev","‹","","v-prev")+'<h3>'+monthName+'</h3>'+button("next","›","","v-next")+'</div>'+legend+'</div>'+
       '<div class="v-scroll"><table class="v-grid"><caption class="sr-v">График отпусков за '+monthName+'</caption><thead><tr><th>Сотрудник</th>'+
       dates.map(d=>'<th scope="col" '+(d.iso===today?'aria-current="date" title="Сегодня" ':'')+'class="'+(d.weekend?"weekend ":"")+(d.iso===today?"v-today":"")+'">'+d.day+'<small>'+d.wd+'</small></th>').join("")+'</tr></thead><tbody>'+
@@ -135,7 +135,7 @@ const vacationPlanner = (() => {
   }
   function list() {
     const records=annual();
-    return peopleOptions().filter(([id])=>employee==="all"||id===Number(employee)).map(([id,name])=>{
+    return button("deleted","Удалённые отпуска", "", "link v-deleted-link")+peopleOptions().filter(([id])=>employee==="all"||id===Number(employee)).map(([id,name])=>{
       const rows=records.filter(l=>l.who===id);
       return '<section class="v-card"><div class="v-cardhead"><h3>'+name+'</h3>'+button("person","Карточка сотрудника",id,"link")+'</div>'+
         (rows.map(l=>'<div class="v-record"><div><b>'+period(l)+'</b><small>'+absenceType(l)[0]+' · '+dayLabel(days(l.start,l.end))+' · '+status(l)+'</small></div><div class="v-actions">'+
@@ -153,7 +153,7 @@ const vacationPlanner = (() => {
   const table = (heads, rows) => '<div class="v-scroll"><table class="v-table"><thead><tr>'+heads.map(h=>'<th>'+esc(h)+'</th>').join("")+
       '</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(value=>'<td>'+esc(value)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
   function control() {
-    const pending=annual().filter(l=>!approved(l));
+    const pending=annual().filter(l=>l.status==="pending");
     const block=(title,rows)=>'<section class="v-card"><h3>'+title+'</h3>'+(rows.map(l=>'<div class="v-record"><span>'+people[l.who][0]+' · '+period(l)+'</span>'+button("detail","Открыть",l.id)+'</div>').join("")||empty("Несогласованных отпусков нет."))+'</section>';
     const [heads,...rows]=reportRows(report);
     return '<div class="v-actions">'+button("report","Контроль количества дней отпуска","count")+button("report","Контроль неиспользованных дней","balance")+'</div>'+
@@ -209,11 +209,29 @@ const vacationPlanner = (() => {
       input("Загрузка, %","share","number",'min="1" max="100" value="'+(m?.share||5)+'"')+
       input("Дата начала","start","date",'value="'+(m?.start||demoDay)+'"')+'<label>Дата окончания<input type="date" name="end" value="'+(m?.end||"")+'"></label>',"Сохранить участие");
   }
+  function lifecycleConfirm(l,action) {
+    if(l.who!==state.active)return;
+    show(action==="withdraw"?"Отозвать заявку?":"Удалить отпуск?",'<p>'+period(l)+'</p><p class="detail">'+(action==="withdraw"?"Согласование будет остановлено. Даты останутся в графике как черновик — заявку можно отправить повторно.":"Период исчезнет из графика, а согласование будет остановлено. Заявку можно восстановить из списка удалённых.")+'</p><div class="v-actions">'+button(action+"-confirm",action==="withdraw"?"Отозвать заявку":"Удалить отпуск",l.id,"v-button v-danger")+button("detail","Отмена",l.id)+'</div>');
+  }
+  function applyLifecycle(id,action) {
+    try {
+      const latest=load();
+      if(latest.active!==state.active)throw Error("Профиль изменился. Откройте заявку заново.");
+      const leave=vacationLifecycle.transition(latest,id,state.active,action,new Date().toISOString());
+      localStorage.setItem(key,JSON.stringify(latest));state=latest;
+      save();paint();detail(leave);
+      $("vacMessage").textContent={withdraw:"Заявка отозвана. Период сохранён как черновик.",delete:"Отпуск удалён из графика.",restore:"Период восстановлен как черновик."}[action];
+    }catch(error){show("Не удалось изменить заявку",'<p>'+esc(error.message)+'</p>'+button("detail","Вернуться к заявке",id));}
+  }
   function detail(l) {
     show("Карточка отпуска",'<div class="v-print"><h3>'+fullName(l.who)+'</h3><p>'+period(l)+'</p><p>'+absenceType(l)[0]+' · '+dayLabel(days(l.start,l.end))+' · '+status(l)+'</p>'+(Number.isInteger(l.approver)?'<p>Согласующий · '+esc(people[l.approver][0])+'</p>':'')+'</div><div class="v-actions">'+
-      (l.who===state.active && !approved(l) && l.start>=demoDay?button("edit","Изменить даты",l.id):"")+
-      (state.active===approver(l) && l.who!==state.active && !approved(l)?button("approve","Согласовать",l.id,"primary"):"")+
-      button("history","История",l.id)+button("locate","В календарь",l.id)+'</div>');
+      (l.who===state.active && !l.deletedAt && !approved(l) && l.start>=demoDay?button("edit","Изменить даты",l.id):"")+
+      (vacationLifecycle.canApprove(l,state.active,approver(l))?button("approve","Согласовать",l.id,"primary"):"")+
+      (l.who===state.active && !l.deletedAt && l.status==="pending"?button("withdraw","Отозвать согласование",l.id):"")+
+      (l.who===state.active && !l.deletedAt && l.status==="withdrawn" && l.start>=demoDay?button("resubmit","Отправить на согласование",l.id,"primary"):"")+
+      (l.who===state.active && !l.deletedAt && !approved(l)?button("delete","Удалить отпуск",l.id,"v-button v-danger"):"")+
+      (l.who===state.active && l.deletedAt?button("restore","Восстановить черновик",l.id):"")+
+      button("history","История",l.id)+(l.deletedAt?"":button("locate","В календарь",l.id))+'</div>');
   }
   // Calendar drafts stay transient until the employee confirms the interval.
   const draft = $("vacDraft");
@@ -237,14 +255,14 @@ const vacationPlanner = (() => {
   }
   function startRange(cell) {
     clearRange();
-    const record = state.leaves.find(l => l.who === state.active && l.start <= cell.dataset.day && l.end >= cell.dataset.day);
+    const record = state.leaves.find(l => !l.deletedAt && l.who === state.active && l.start <= cell.dataset.day && l.end >= cell.dataset.day);
     const fixed = record ? (cell.dataset.day === record.start && record.start !== record.end ? record.end : record.start) : cell.dataset.day;
     selection = {cells:[...cell.parentElement.querySelectorAll("td")], anchor:cell, fixed, record,
       start:record?.start || fixed, end:record?.end || fixed};
     highlightRange();
   }
   function conflict() {
-    return own(state.leaves).some(l => l.id !== selection.record?.id && l.start <= selection.end && l.end >= selection.start);
+    return own(state.leaves).some(l => !l.deletedAt && l.id !== selection.record?.id && l.start <= selection.end && l.end >= selection.start);
   }
   function highlightRange() {
     const {cells,start,end} = selection;
@@ -376,10 +394,10 @@ const vacationPlanner = (() => {
 
   function validatePeriod(d) {
     if (!d.start || !d.end || d.start < demoDay || d.end < d.start) return "Проверьте даты отпуска.";
-    if(own(state.leaves).some(l=>l.id!==d.recordId && l.start<=d.end && l.end>=d.start)) return "На эти даты уже запланирован отпуск.";
+    if(own(state.leaves).some(l=>!l.deletedAt && l.id!==d.recordId && l.start<=d.end && l.end>=d.start)) return "На эти даты уже запланирован отпуск.";
     if(d.recordId) {
       const existing=state.leaves.find(l=>l.id===d.recordId);
-      if(!existing || existing.who!==state.active || approved(existing)) return "Этот период недоступен для изменения.";
+      if(!existing || existing.who!==state.active || existing.deletedAt || approved(existing)) return "Этот период недоступен для изменения.";
     }
     return "";
   }
@@ -475,7 +493,8 @@ const vacationPlanner = (() => {
   }
   function storePeriod(d,recipient,mailId) {
     const l=d.recordId?state.leaves.find(l=>l.id===d.recordId):{id:uid(),who:state.active,status:"pending",history:[]};
-    l.approver=recipient;
+    vacationLifecycle.invalidate(state,l.id,"Заявка изменена или отправлена повторно",new Date().toISOString());
+    l.status="pending";l.approver=recipient;
     l.start=d.start;l.end=d.end;l.type=d.absence;
     l.history.push({date:demoDay,text:(d.recordId?"Заявка изменена":"Заявка создана")+" · "+absenceType(l)[0]+" · "+period(l)+" · На согласование: "+people[recipient][0]});
     if(!d.recordId) state.leaves.push(l);
@@ -498,7 +517,13 @@ const vacationPlanner = (() => {
       case "view": view=id;break;
       case "new": leaveEditor(id);return;
       case "range": startRange(b.closest("td")); confirmRange(); return;
-      case "edit": if(l?.who===state.active && !approved(l)) leaveEditor(null,l);return;
+      case "edit": if(l?.who===state.active && !l.deletedAt && !approved(l)) leaveEditor(null,l);return;
+      case "withdraw": case "delete": if(l)lifecycleConfirm(l,v);return;
+      case "withdraw-confirm": applyLifecycle(id,"withdraw");return;
+      case "delete-confirm": applyLifecycle(id,"delete");return;
+      case "restore": applyLifecycle(id,"restore");return;
+      case "deleted": show("Удалённые отпуска",state.leaves.filter(l=>l.who===state.active&&l.deletedAt).map(l=>'<div class="v-record"><div><b>'+period(l)+'</b><small>'+absenceType(l)[0]+'</small></div>'+button("detail","Открыть",l.id)+'</div>').join("")||empty("Удалённых отпусков нет."));return;
+      case "resubmit": if(l?.who===state.active&&!l.deletedAt&&l.status==="withdrawn")chooseRecipient({start:l.start,end:l.end,absence:l.type||"paid",recordId:l.id},false);return;
       case "prev": case "next": {const d=new Date(year,month+(v==="next"?1:-1),1);year=d.getFullYear();month=d.getMonth();break;}
       case "locate": if(!l)return;if(modal.open) modal.close();view="calendar";month=parse(l.start).getMonth();year=parse(l.start).getFullYear();break;
       case "detail": if(l)detail(l);return;
@@ -507,7 +532,7 @@ const vacationPlanner = (() => {
       case "print": if(l){show("Отпуск",'<div class="v-print"><h3>Сведения об отпуске</h3><p>'+fullName(l.who)+'</p><p>'+period(l)+'</p><p>'+absenceType(l)[0]+' · '+dayLabel(days(l.start,l.end))+' · '+status(l)+'</p></div>'+button("print-now","Печать"));}return;
       case "print-now": window.print();return;
       case "approve":
-        if(l && state.active===approver(l) && l.who!==state.active && !approved(l)) {
+        if(l && vacationLifecycle.canApprove(l,state.active,approver(l))) {
           l.status="approved";l.history.push({date:demoDay,text:"Согласовал "+people[state.active][0]});committed("Отпуск согласован.");
         }return;
       case "group": group=Number(id);break;

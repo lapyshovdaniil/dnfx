@@ -10,7 +10,7 @@ window.portalMail = (() => {
   const overrides=()=>((state.mailOverrides??={})[state.active]??={});
   function messages() {
     const seeds=state.active===0?letters.map(([sender,subject,body],i)=>({id:"seed-"+i,sender,email:addresses[[1,4,2,3][i]],subject,body,date:"2026-11-02T15:00:00",read:state.read.includes(i),folder:"inbox",to:addresses[0]})):[];
-    const approvals=(state.approvalMail||[]).filter(m=>m.to===state.active).map(m=>({id:"approval-"+m.id,sender:people[m.from][0],email:addresses[m.from],subject:"Согласование отпуска · "+range(m),body:m.kind+"\nС "+format(m.start,{dateStyle:"short"})+" по "+format(m.end,{dateStyle:"short"})+"\n\nПрошу согласовать отпуск. Заявка доступна по кнопке ниже.",date:m.date,read:m.read,folder:"inbox",to:addresses[m.to],leaveId:m.leaveId}));
+    const approvals=(state.approvalMail||[]).filter(m=>m.to===state.active).map(m=>({id:"approval-"+m.id,sender:people[m.from][0],email:addresses[m.from],subject:(m.invalidatedAt?"[Неактуально] ":"")+"Согласование отпуска · "+range(m),body:(m.invalidatedAt?m.invalidatedReason+". Этот запрос больше не доступен для согласования.\n\n":"")+m.kind+"\nС "+format(m.start,{dateStyle:"short"})+" по "+format(m.end,{dateStyle:"short"})+(m.invalidatedAt?"":"\n\nПрошу согласовать отпуск. Заявка доступна по кнопке ниже."),date:m.date,read:m.read,folder:"inbox",to:addresses[m.to],leaveId:m.invalidatedAt?null:m.leaveId}));
     return [...approvals,...seeds,...(state.mailMessages||[]).filter(m=>m.owner===state.active)].map(m=>({...m,...overrides()[m.id]})).sort((a,b)=>b.date.localeCompare(a.date));
   }
   function patch(id,data){Object.assign(overrides()[id]??={},data);save();}
