@@ -3,9 +3,13 @@
 window.managementModel=(()=>{
   const scopes={
     company:{name:"Вся компания",members:[0,1,2,3,4],parent:null},
-    engineering:{name:"Департамент разработки",members:[0,2,3,4],parent:"company"},
-    finance:{name:"Финансы и бухгалтерия",members:[1],parent:"company"},
-    portal:{name:"Команда портала",members:[0,2,3,4],parent:"engineering"},
+    products:{name:"Цифровые продукты",members:[0,2,3,4],parent:"company"},
+    operations:{name:"Операционная деятельность",members:[1],parent:"company"},
+    engineering:{name:"Департамент разработки",members:[0,2,3,4],parent:"products"},
+    finance:{name:"Финансы и бухгалтерия",members:[1],parent:"operations"},
+    portal:{name:"Команда портала",members:[0,3,4],parent:"engineering"},
+    accounting:{name:"Бухгалтерия",members:[1],parent:"finance"},
+    "engineering-lead":{name:"Руководство департамента",members:[2],parent:"engineering"},
     datamap:{name:"Продукт Data Map",members:[0,2,3,4],parent:"engineering"},
     emias:{name:"Продукт ЕМИАС",members:[0,3,4],parent:"engineering"}
   };
@@ -15,6 +19,7 @@ window.managementModel=(()=>{
     po:{name:"PO",description:"Цели и развитие своего продукта",metrics:["goals","adoption","throughput","blocked"],actions:["team"]},
     pm:{name:"PM",description:"Сроки, поток задач и загрузка команды",metrics:["cycle","throughput","blocked","load"],actions:["team"]},
     tl:{name:"TL",description:"Команда, качество и технические блокеры",metrics:["cycle","throughput","blocked","quality","load"],actions:["team"]},
+    director:{name:"Директор направления",description:"Сводка по отделам направления",metrics:["cycle","throughput","blocked","load"],actions:["team"]},
     head:{name:"Руководитель отдела",description:"Сотрудники, согласования и адаптация",metrics:["load","throughput","blocked"],actions:["team","onboarding","approvals"]},
     hr:{name:"HR",description:"Планы адаптации и сопровождение сотрудников",metrics:[],actions:["team","onboarding"]},
     mentor:{name:"Наставник",description:"Адаптация закреплённых сотрудников",metrics:[],actions:["mentoring"]}

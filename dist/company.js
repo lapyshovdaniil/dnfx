@@ -3,7 +3,7 @@
 const companyDirectory = (() => {
   const departments=[
     {id:"engineering",name:"Департамент разработки",lead:2,description:"Разработка цифровых продуктов, интеграций и аналитических систем.",
-      teams:[{id:"development",name:"Разработка",members:[0]},{id:"quality",name:"Тестирование",members:[3]},{id:"analytics",name:"Системная аналитика",members:[4]}]},
+      teams:[{id:"portal",name:"Команда портала",lead:0,members:[0,3,4]}]},
     {id:"finance",name:"Финансы и бухгалтерия",lead:2,description:"Бухгалтерское сопровождение и финансовые процессы компании.",
       teams:[{id:"accounting",name:"Бухгалтерия",members:[1]}]}
   ];
@@ -40,7 +40,7 @@ const companyDirectory = (() => {
   const projects=()=>worklogPlanner.getProjects();
   const departmentOf=id=>departments.find(dept=>dept.teams.some(team=>team.members.includes(id))) || departments[0];
   const teamOf=id=>departmentOf(id).teams.find(team=>team.members.includes(id));
-  const managerOf=id=>id===2?null:2;
+  const managerOf=id=>id===2?null:[3,4].includes(id)?0:2;
   const reports=id=>people.map((_,who)=>who).filter(who=>managerOf(who)===id);
   const departmentMembers=dept=>[...new Set([dept.lead,...dept.teams.flatMap(team=>team.members)])];
   let route,trail,query;
@@ -153,5 +153,12 @@ const companyDirectory = (() => {
     if(button) navigate({view:button.dataset.orgView,id:button.dataset.orgId,tab:"overview"});
   });
   document.addEventListener("portal-render",()=>{if(panel.open)paintContent();});
-  return {open,getEmployeeDetail:id=>({department:departmentOf(id).name,direction:teamOf(id)?.name||"Управление",manager:managerOf(id),reports:reports(id),responsibility:responsibility[id],projects:projects().filter(p=>memberships.some(m=>m.project===p.id&&m.who===id)).map(p=>({...p,role:memberships.find(m=>m.project===p.id&&m.who===id).role}))}),getManager:managerOf,getEmployees:()=>people.map(([name,role,initials],id)=>({id,name,role,initials,department:departmentOf(id).name,team:teamOf(id)?.name||""}))};
+  function getOrganization(){return [
+    {id:"company",name:"Вся компания",kind:"company",parent:null,lead:2,members:people.map((_,id)=>id)},
+    {id:"products",name:"Цифровые продукты",kind:"direction",parent:"company",lead:2,members:[0,2,3,4]},
+    {id:"operations",name:"Операционная деятельность",kind:"direction",parent:"company",lead:2,members:[1]},
+    ...departments.flatMap(d=>[{id:d.id,name:d.name,kind:"department",parent:d.id==="engineering"?"products":"operations",lead:d.lead,members:d.id==="engineering"?[0,2,3,4]:[1]},...d.teams.map(t=>({id:t.id,name:t.name,kind:"team",parent:d.id,lead:t.lead??d.lead,members:[...t.members]}))]),
+    {id:"engineering-lead",name:"Руководство департамента",kind:"team",parent:"engineering",lead:2,members:[2]}
+  ];}
+  return {open,getOrganization,getEmployeeDetail:id=>({department:departmentOf(id).name,direction:teamOf(id)?.name||"Управление",manager:managerOf(id),reports:reports(id),responsibility:responsibility[id],projects:projects().filter(p=>memberships.some(m=>m.project===p.id&&m.who===id)).map(p=>({...p,role:memberships.find(m=>m.project===p.id&&m.who===id).role}))}),getManager:managerOf,getEmployees:()=>people.map(([name,role,initials],id)=>({id,name,role,initials,department:departmentOf(id).name,team:teamOf(id)?.name||""}))};
 })();
